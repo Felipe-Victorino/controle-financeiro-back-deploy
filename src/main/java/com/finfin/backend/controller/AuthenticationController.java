@@ -9,10 +9,12 @@ import com.finfin.backend.dto.auth.register.RegisterDTOResponse;
 import com.finfin.backend.dto.auth.resetpassword.ResetDTORequest;
 import com.finfin.backend.entity.PasswordRecoveryToken;
 import com.finfin.backend.entity.User;
+import com.finfin.backend.entity.Wallet;
 import com.finfin.backend.exception.ResourceNotFoundException;
 import com.finfin.backend.service.AuthenticationService;
 import com.finfin.backend.service.PasswordRecoveryTokenService;
 import com.finfin.backend.service.UserService;
+import com.finfin.backend.service.WalletService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
@@ -50,8 +52,17 @@ public class AuthenticationController {
     @Autowired
     UserService userService;
 
+    @Autowired
+    WalletService walletService;
+
     @Value("${jwt.refresh.expiration}")
     private long refreshExpiration;
+
+    @Value("${app.cookie.secure:false}")
+    private boolean cookieSecure;
+
+    @Value("${app.cookie.same-site:Lax}")
+    private String cookieSameSite;
 
     @PostMapping("/login")
     public ResponseEntity<UserAuthDTO> login(
@@ -94,8 +105,8 @@ public class AuthenticationController {
     private void addCookieRefreshToken(HttpServletResponse response, String refreshToken) {
         ResponseCookie cookie = ResponseCookie.from(COOKIE_REFRESH_TOKEN, refreshToken)
                 .httpOnly(true)
-                .secure(false) // true em produção, com HTTPS
-                .sameSite("Lax")
+                .secure(cookieSecure)
+                .sameSite(cookieSameSite)
                 .path("/api/v1/auth")
                 .maxAge(Duration.ofMillis(refreshExpiration))
                 .build();
@@ -116,6 +127,8 @@ public class AuthenticationController {
     public ResponseEntity<RegisterDTOResponse> register(@RequestBody @Valid RegisterDTORequest request) {
 
         User userdb = userService.insert(this.mapper.map(request, User.class));
+
+        walletService.insertDefault(new Wallet(), userdb);
 
         RegisterDTOResponse response = new RegisterDTOResponse(
                 userdb.getId(),

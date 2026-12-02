@@ -9,7 +9,6 @@ import com.finfin.backend.exception.AccessDeniedException;
 import com.finfin.backend.exception.ResourceNotFoundException;
 import com.finfin.backend.repository.WalletMemberRepository;
 import com.finfin.backend.repository.WalletRepository;
-
 import com.finfin.backend.security.UserAuthProvider;
 import jakarta.transaction.Transactional;
 import lombok.NonNull;
@@ -46,6 +45,22 @@ public class WalletService {
         WalletMember ownerMember = new WalletMember();
         ownerMember.setWallet(saved);
         ownerMember.setUser(owner);
+        ownerMember.setRole(RoleWallet.OWNER);
+        saved.getMembers().add(memberRepository.save(ownerMember)); // keeps the response mapping complete
+        return saved;
+    }
+
+    @Transactional
+    public Wallet insertDefault(@NonNull Wallet w, @NonNull User u) {
+        w.setOwner(u);
+        w.setName("Padrão");
+        w.setDescription("Uma carteira padrão");
+
+        Wallet saved = repository.save(w);
+
+        WalletMember ownerMember = new WalletMember();
+        ownerMember.setWallet(saved);
+        ownerMember.setUser(u);
         ownerMember.setRole(RoleWallet.OWNER);
         saved.getMembers().add(memberRepository.save(ownerMember)); // keeps the response mapping complete
         return saved;
@@ -106,7 +121,6 @@ public class WalletService {
     }
 
     public List<Wallet> listAll() {
-        User user = authProvider.getAuthenticatedUser();
-        return repository.findAllByOwner(user);
+        return repository.findAllAccessibleBy(authProvider.getAuthenticatedUser().getId());
     }
 }
