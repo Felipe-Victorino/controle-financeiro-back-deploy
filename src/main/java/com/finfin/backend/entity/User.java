@@ -16,6 +16,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
@@ -27,6 +28,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 @Data
 @Entity(name = "user")
+@Table(name = "users")
 public class User implements UserDetails {
 
     @Id
@@ -35,7 +37,7 @@ public class User implements UserDetails {
     private Long id;
 
     @NotBlank(message = "{user.name.needed}")
-    @Size(min=2, max=100)
+    @Size(min = 2, max = 100)
     private String name;
 
     @Email(message = "{user.email.needed}")
@@ -68,9 +70,13 @@ public class User implements UserDetails {
     }
 
     @Override
-    public String getPassword() { return hashedPassword; }
+    public String getPassword() {
+        return hashedPassword;
+    }
 
     @Override
-    public String getUsername() { return email; }
+    public String getUsername() {
+        return email;
+    }
 
 }
