@@ -7,11 +7,13 @@ import com.finfin.backend.dto.app.transaction.TransactionDTOResponse;
 import com.finfin.backend.dto.app.user.UserDTOResponse;
 import com.finfin.backend.dto.app.wallet.WalletDTORequest;
 import com.finfin.backend.dto.app.wallet.WalletDTOResponse;
+import com.finfin.backend.dto.app.walletmember.WalletMemberDTOResponse;
 import com.finfin.backend.dto.auth.register.RegisterDTORequest;
 import com.finfin.backend.entity.Category;
 import com.finfin.backend.entity.Transaction;
 import com.finfin.backend.entity.User;
 import com.finfin.backend.entity.Wallet;
+import com.finfin.backend.entity.WalletMember;
 import com.finfin.backend.service.ConverterService;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
@@ -33,6 +35,7 @@ public class ModelMapperConfig {
         mapRegisterDTO(modelMapper);
         mapUserDTO(modelMapper);
         mapWalletDto(modelMapper);
+        mapWalletMemberDto(modelMapper);
         mapTransactionDTO(modelMapper);
         modelMapper.validate();
         return modelMapper;
@@ -53,10 +56,8 @@ public class ModelMapperConfig {
                     m.skip(Wallet::setOwner);
                     m.skip(Wallet::setMembers);
                     m.skip(Wallet::setTransactions);
-                    m.skip(Wallet::setCreatedIn); // remove this line if the entity has no such setter
+                    m.skip(Wallet::setCreatedIn);
                 });
-
-// entity -> response
         modelMapper.createTypeMap(Wallet.class, WalletDTOResponse.class)
                 .addMappings(m -> {
                     m.using(converter.userToEmailConverter)
@@ -66,9 +67,16 @@ public class ModelMapperConfig {
                 });
     }
 
+    private void mapWalletMemberDto(ModelMapper modelMapper) {
+        modelMapper.createTypeMap(WalletMember.class, WalletMemberDTOResponse.class)
+                .addMappings(m -> {
+                    m.map(wm -> wm.getWallet().getId(), WalletMemberDTOResponse::setWalletId);
+                    m.map(wm -> wm.getUser().getEmail(), WalletMemberDTOResponse::setUserEmail);
+                });
+    }
+
     private void mapCategoryDTO(ModelMapper modelMapper) {
-        //addMapping recebe uma fonte e um destino, portanto o primeiro argumento é um getter e o segundo um setter
-        //DTO de criar categoria com Categoria
+
         modelMapper.createTypeMap(CategoryDTORequest.class, Category.class)
                 .addMappings(m -> {
                     m.skip(Category::setId);
@@ -84,9 +92,9 @@ public class ModelMapperConfig {
         modelMapper.createTypeMap(TransactionDTORequest.class, Transaction.class)
                 .addMappings(m -> {
                     m.skip(Transaction::setId);
-                    m.skip(Transaction::setWallet);     // comes from the URL
-                    m.skip(Transaction::setCategory);   // resolved and checked in the service
-                    m.skip(Transaction::setCreatedBy);  // comes from the logged-in user
+                    m.skip(Transaction::setWallet);
+                    m.skip(Transaction::setCategory);
+                    m.skip(Transaction::setCreatedBy);
                     m.skip(Transaction::setCreatedIn);
                 });
 
