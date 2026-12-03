@@ -12,6 +12,7 @@ import com.finfin.backend.entity.User;
 import com.finfin.backend.entity.Wallet;
 import com.finfin.backend.exception.ResourceNotFoundException;
 import com.finfin.backend.service.AuthenticationService;
+import com.finfin.backend.service.CategoryService;
 import com.finfin.backend.service.PasswordRecoveryTokenService;
 import com.finfin.backend.service.UserService;
 import com.finfin.backend.service.WalletService;
@@ -54,6 +55,9 @@ public class AuthenticationController {
 
     @Autowired
     WalletService walletService;
+
+    @Autowired
+    CategoryService categoryService;
 
     @Value("${jwt.refresh.expiration}")
     private long refreshExpiration;
@@ -129,6 +133,7 @@ public class AuthenticationController {
         User userdb = userService.insert(this.mapper.map(request, User.class));
 
         walletService.insertDefault(new Wallet(), userdb);
+        categoryService.insertDefault(userdb);
 
         RegisterDTOResponse response = new RegisterDTOResponse(
                 userdb.getId(),

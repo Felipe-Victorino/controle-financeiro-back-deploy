@@ -3,6 +3,7 @@ package com.finfin.backend.service;
 import com.finfin.backend.dto.app.category.CategoryDTORequest;
 import com.finfin.backend.entity.Category;
 import com.finfin.backend.entity.User;
+import com.finfin.backend.entity.enums.TransactionType;
 import com.finfin.backend.exception.AccessDeniedException;
 import com.finfin.backend.repository.CategoryRepository;
 import com.finfin.backend.security.UserAuthProvider;
@@ -27,6 +28,16 @@ public class CategoryService {
 
     public Category insert(@NonNull Category cat) {
         cat.setOwner(authProvider.getAuthenticatedUser());
+        return repository.save(cat);
+    }
+
+    public Category insertDefault(User user) {
+        Category cat = new Category();
+        cat.setOwner(user);
+        cat.setName("Padrão");
+        cat.setColor("#ffffff");
+        cat.setType(TransactionType.RECEIPT);
+
         return repository.save(cat);
     }
 
