@@ -4,6 +4,7 @@ import com.finfin.backend.dto.app.category.CategoryDTOResponse;
 import com.finfin.backend.dto.app.category.CategoryDTORequest;
 import com.finfin.backend.dto.app.transaction.TransactionDTORequest;
 import com.finfin.backend.dto.app.transaction.TransactionDTOResponse;
+import com.finfin.backend.dto.app.transaction.TransactionSummaryDTOResponse;
 import com.finfin.backend.dto.app.user.UserDTOResponse;
 import com.finfin.backend.dto.app.wallet.WalletDTORequest;
 import com.finfin.backend.dto.app.wallet.WalletDTOResponse;
@@ -102,9 +103,18 @@ public class ModelMapperConfig {
                 .addMappings(m -> {
                     m.map(t -> t.getWallet().getId(), TransactionDTOResponse::setWalletId);
                     m.map(t -> t.getCategory().getId(), TransactionDTOResponse::setCategoryId);
+                    m.map(t -> t.getWallet().getName(), TransactionDTOResponse::setWalletName);
+                    m.map(t -> t.getCategory().getName(), TransactionDTOResponse::setCategoryName);
                     m.using(converter.userToEmailConverter)
                             .map(Transaction::getCreatedBy, TransactionDTOResponse::setCreatedBy);
                 });
+
+        modelMapper.createTypeMap(Transaction.class, TransactionSummaryDTOResponse.class).addMappings(m -> {
+            m.map(t -> t.getWallet().getName(), TransactionSummaryDTOResponse::setWalletName);
+            m.map(t -> t.getCategory().getName(), TransactionSummaryDTOResponse::setCategoryName);
+            m.using(converter.userToEmailConverter)
+                    .map(Transaction::getCreatedBy, TransactionSummaryDTOResponse::setCreatedBy);
+        });
     }
 
 
