@@ -13,6 +13,7 @@ import com.finfin.backend.security.UserAuthProvider;
 import lombok.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
@@ -100,5 +101,11 @@ public class TransactionService {
     public SseEmitter openStream(UUID walletId) {
         walletService.findAccessible(walletId);
         return eventService.register(walletId);
+    }
+
+    public List<Transaction> listRecent(int limit) {
+        Long userId = authProvider.getAuthenticatedUser().getId();
+        int size = Math.clamp(limit, 1, 50);   // clamp what the client asks for
+        return repository.findRecentForUser(userId, PageRequest.of(0, size));
     }
 }

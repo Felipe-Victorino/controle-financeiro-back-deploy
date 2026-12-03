@@ -24,4 +24,6 @@ public class TransactionDTOResponse {
     private LocalDate dateTransaction;
     private String createdBy;
     private LocalDateTime createdIn;
+    private String walletName;
+    private String categoryName;
 }
