@@ -34,7 +34,7 @@ public class GeminiController {
     public ResponseEntity<GeminiDTOResponse> getSummary() {
         List<Transaction> transactions = transactionService.listRecent(40);
         List<TransactionSummaryDTOResponse> summary = transactions.stream()
-                .map(category -> mapper.map(category, TransactionSummaryDTOResponse.class))
+                .map(transaction -> mapper.map(transaction, TransactionSummaryDTOResponse.class))
                 .toList();
 
         String result = service.getTransactionSummary(summary);
