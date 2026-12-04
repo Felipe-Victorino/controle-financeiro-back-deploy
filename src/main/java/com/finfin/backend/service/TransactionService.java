@@ -12,17 +12,19 @@ import com.finfin.backend.repository.CategoryRepository;
 import com.finfin.backend.repository.TransactionRepository;
 import com.finfin.backend.repository.TransactionTotal;
 import com.finfin.backend.security.UserAuthProvider;
+import com.finfin.backend.service.file.ExportData;
+import com.finfin.backend.service.file.ExportRow;
 import lombok.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -130,5 +132,46 @@ public class TransactionService {
             else expenses = t.getTotal();
         }
         return new BalanceDTOResponse(receipts, expenses, receipts.subtract(expenses));
+    }
+
+    private static final int MAX_EXPORT_ROWS = 5000;
+
+    @Transactional(readOnly = true)
+    public ExportData exportData(UUID walletId, Long categoryId, TransactionType type,
+                                 LocalDate from, LocalDate to) {
+        if (walletId == null && categoryId == null) {
+            throw new IllegalArgumentException("Informe uma carteira ou uma categoria");
+        }
+        User user = authProvider.getAuthenticatedUser();
+        LocalDate start = from != null ? from : LocalDate.of(1900, 1, 1);
+        LocalDate end = to != null ? to : LocalDate.of(9999, 12, 31);
+
+        List<String> scope = new ArrayList<>();
+        List<Transaction> found;
+        if (walletId != null) {
+            Wallet wallet = walletService.findAccessible(walletId);
+            scope.add("Carteira: " + wallet.getName());
+            found = repository.findForExportByWallet(walletId, start, end);
+            if (categoryId != null) {   // both filters: narrow the wallet's rows
+                found = found.stream().filter(t -> t.getCategory().getId().equals(categoryId)).toList();
+                found.stream().findFirst().ifPresent(t -> scope.add("Categoria: " + t.getCategory().getName()));
+            }
+        } else {
+            Category category = categoryRepository.findByIdAndOwnerId(categoryId, user.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
+            scope.add("Categoria: " + category.getName());
+            found = repository.findForExportByCategory(categoryId, user.getId(), start, end);
+        }
+
+        List<ExportRow> rows = found.stream()
+                .filter(t -> type == null || t.getType() == type)
+                .map(t -> new ExportRow(t.getDateTransaction(), t.getWallet().getName(), t.getCategory().getName(),
+                        t.getType(), t.getDescription(), t.getValue(), t.getCreatedBy().getName()))
+                .toList();
+
+        if (rows.size() > MAX_EXPORT_ROWS) {
+            throw new IllegalArgumentException("Muitos registros; reduza o período");
+        }
+        return new ExportData(String.join(" | ", scope), rows);
     }
 }
