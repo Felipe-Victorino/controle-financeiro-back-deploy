@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,4 +30,17 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             "where t.wallet.id in (select m.wallet.id from wallet_member m where m.user.id = :userId) " +
             "group by t.type")
     List<TransactionTotal> sumByTypeForUser(@Param("userId") Long userId);
+
+    @Query("select t from transaction t join fetch t.wallet join fetch t.category join fetch t.createdBy " +
+            "where t.wallet.id = :walletId and t.dateTransaction between :from and :to " +
+            "order by t.dateTransaction desc, t.id desc")
+    List<Transaction> findForExportByWallet(@Param("walletId") UUID walletId,
+                                            @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    @Query("select t from transaction t join fetch t.wallet join fetch t.category join fetch t.createdBy " +
+            "where t.category.id = :categoryId and t.dateTransaction between :from and :to " +
+            "and t.wallet.id in (select m.wallet.id from wallet_member m where m.user.id = :userId) " +
+            "order by t.dateTransaction desc, t.id desc")
+    List<Transaction> findForExportByCategory(@Param("categoryId") Long categoryId, @Param("userId") Long userId,
+                                              @Param("from") LocalDate from, @Param("to") LocalDate to);
 }
