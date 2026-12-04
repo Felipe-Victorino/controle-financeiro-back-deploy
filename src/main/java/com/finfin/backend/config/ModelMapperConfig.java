@@ -112,8 +112,6 @@ public class ModelMapperConfig {
         modelMapper.createTypeMap(Transaction.class, TransactionSummaryDTOResponse.class).addMappings(m -> {
             m.map(t -> t.getWallet().getName(), TransactionSummaryDTOResponse::setWalletName);
             m.map(t -> t.getCategory().getName(), TransactionSummaryDTOResponse::setCategoryName);
-            m.using(converter.userToEmailConverter)
-                    .map(Transaction::getCreatedBy, TransactionSummaryDTOResponse::setCreatedBy);
         });
     }
 

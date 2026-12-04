@@ -20,4 +20,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             "and exists (select m.id from wallet_member m where m.wallet = t.wallet and m.user.id = :userId) " +
             "order by t.dateTransaction desc, t.id desc")
     List<Transaction> findRecentForUser(@Param("userId") Long userId, Pageable pageable);
+
+    @Query("select t.type as txType, sum(t.value) as total from transaction t " +
+            "where t.wallet.id = :walletId group by t.type")
+    List<TransactionTotal> sumByTypeForWallet(@Param("walletId") UUID walletId);
+
+    @Query("select t.type as txType, sum(t.value) as total from transaction t " +
+            "where t.wallet.id in (select m.wallet.id from wallet_member m where m.user.id = :userId) " +
+            "group by t.type")
+    List<TransactionTotal> sumByTypeForUser(@Param("userId") Long userId);
 }

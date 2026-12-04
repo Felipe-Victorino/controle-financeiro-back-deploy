@@ -1,5 +1,6 @@
 package com.finfin.backend.controller;
 
+import com.finfin.backend.dto.app.transaction.BalanceDTOResponse;
 import com.finfin.backend.dto.app.transaction.TransactionDTORequest;
 import com.finfin.backend.dto.app.transaction.TransactionDTOResponse;
 import com.finfin.backend.entity.Transaction;
@@ -75,5 +76,10 @@ public class TransactionController {
     public ResponseEntity<Void> delete(@PathVariable UUID walletId, @PathVariable Long id) {
         service.delete(walletId, id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/balance")
+    public ResponseEntity<BalanceDTOResponse> balance(@PathVariable UUID walletId) {
+        return ResponseEntity.ok(service.walletBalance(walletId));
     }
 }

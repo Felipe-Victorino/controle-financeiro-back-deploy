@@ -1,5 +1,6 @@
 package com.finfin.backend.service;
 
+import com.finfin.backend.dto.app.transaction.BalanceDTOResponse;
 import com.finfin.backend.entity.Category;
 import com.finfin.backend.entity.Transaction;
 import com.finfin.backend.entity.User;
@@ -9,6 +10,7 @@ import com.finfin.backend.event.TransactionChangedEvent;
 import com.finfin.backend.exception.ResourceNotFoundException;
 import com.finfin.backend.repository.CategoryRepository;
 import com.finfin.backend.repository.TransactionRepository;
+import com.finfin.backend.repository.TransactionTotal;
 import com.finfin.backend.security.UserAuthProvider;
 import lombok.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +22,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -107,5 +110,25 @@ public class TransactionService {
         Long userId = authProvider.getAuthenticatedUser().getId();
         int size = Math.clamp(limit, 1, 50);   // clamp what the client asks for
         return repository.findRecentForUser(userId, PageRequest.of(0, size));
+    }
+
+    public BalanceDTOResponse walletBalance(UUID walletId) {
+        walletService.findAccessible(walletId);   // 404 for non-members
+        return toBalance(repository.sumByTypeForWallet(walletId));
+    }
+
+    public BalanceDTOResponse totalBalance() {
+        Long userId = authProvider.getAuthenticatedUser().getId();
+        return toBalance(repository.sumByTypeForUser(userId));
+    }
+
+    private BalanceDTOResponse toBalance(List<TransactionTotal> totals) {
+        BigDecimal receipts = BigDecimal.ZERO;
+        BigDecimal expenses = BigDecimal.ZERO;
+        for (TransactionTotal t : totals) {
+            if (t.getTxType() == TransactionType.RECEIPT) receipts = t.getTotal();
+            else expenses = t.getTotal();
+        }
+        return new BalanceDTOResponse(receipts, expenses, receipts.subtract(expenses));
     }
 }

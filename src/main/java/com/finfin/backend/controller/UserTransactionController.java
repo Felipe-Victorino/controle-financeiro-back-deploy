@@ -1,5 +1,6 @@
 package com.finfin.backend.controller;
 
+import com.finfin.backend.dto.app.transaction.BalanceDTOResponse;
 import com.finfin.backend.dto.app.transaction.TransactionDTOResponse;
 import com.finfin.backend.service.TransactionService;
 import org.modelmapper.ModelMapper;
@@ -14,7 +15,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/transactions")
-public class RecentTransactionController {
+public class UserTransactionController {
 
     @Autowired
     TransactionService service;
@@ -26,5 +27,10 @@ public class RecentTransactionController {
         return ResponseEntity.ok(service.listRecent(limit).stream()
                 .map(t -> mapper.map(t, TransactionDTOResponse.class))
                 .toList());
+    }
+
+    @GetMapping("/balance")
+    public ResponseEntity<BalanceDTOResponse> balance() {
+        return ResponseEntity.ok(service.totalBalance());
     }
 }
